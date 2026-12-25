@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>CHHATAK MEDICAL HELP LINE</title>
+<meta name="claude:search" content="A free Bengali-language medical helpline app for Chhatak, called Chhatak Medical Help Line. People search doctors by department, medical centers, emergency numbers, pharmacies and blood donors by blood group. Works offline and reads its data from a Google Sheet. Looks like a simple health directory app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f6b5c">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f4f7f6;--card:#fff;--ink:#14231f;--mute:#5b6b66;--line:#d9e2df;--brand:#0f6b5c;--onbrand:#fff;--red:#c62f3a;--chip:#e3efec;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a17;--card:#17261f;--ink:#e8f1ee;--mute:#9bb0a9;--line:#294038;--brand:#4cc2ab;--onbrand:#06201a;--red:#ff7b84;--chip:#1f3a32}}
+:root[data-theme="dark"]{--bg:#0f1a17;--card:#17261f;--ink:#e8f1ee;--mute:#9bb0a9;--line:#294038;--brand:#4cc2ab;--onbrand:#06201a;--red:#ff7b84;--chip:#1f3a32}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Bengali","Hind Siliguri","Kalpurush",system-ui,sans-serif;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--brand);z-index:10}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--brand);color:var(--onbrand);padding:12px 14px 0}
+h1{font-size:1.15rem;margin:0 0 8px}
+h2{font-size:1rem;margin:14px 0 8px;color:var(--brand)}
+nav{display:flex;gap:2px;overflow-x:auto}
+nav button{flex:1;min-width:max-content;border:0;background:none;color:inherit;opacity:.75;font:inherit;font-weight:600;padding:8px 10px;border-bottom:3px solid transparent;cursor:pointer}
+nav button[aria-selected=true]{opacity:1;border-color:var(--onbrand)}
+main{max-width:640px;margin:0 auto;padding:12px 14px 24px}
+.bar{display:flex;gap:8px;margin-bottom:10px}
+input,select,.btn{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-width:0}
+input{flex:1}
+.btn{cursor:pointer;font-weight:600;color:var(--brand)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.card h3{margin:0;font-size:1.02rem}
+.sub{color:var(--mute);font-size:.9rem}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.chip{display:inline-block;background:var(--chip);border-radius:6px;padding:1px 8px;font-size:.85rem;margin-top:4px}
+.bg{font-weight:700;color:var(--red);font-size:1.3rem}
+a.call{color:var(--brand);font-weight:600;text-decoration:none}
+.big a.call{font-size:1.25rem}
+.note{font-size:.85rem;color:var(--mute);border-top:1px solid var(--line);padding-top:10px;margin-top:14px}
+.empty{text-align:center;color:var(--mute);padding:28px 0}
+</style>
+</head>
+<body>
+<header><h1>CHHATAK MEDICAL HELP LINE</h1><nav role="tablist" id="tabs"></nav></header>
+<main>
+<div class="bar" id="bar"></div>
+<div id="list"></div>
+<p class="note"><span id="st"></span><br>এই অ্যাপ শুধু তথ্য দেখায়, চিকিৎসার পরামর্শ দেয় না। জরুরি অবস্থায় সরাসরি নিকটস্থ হাসপাতালে যান।</p>
+<button class="btn" id="sh">অ্যাপটি শেয়ার করুন</button>
+</main>
+<script>
+/* এখানে আপনার Google Sheet-এর ID বসান। গাইডে দেখুন। */
+var SHEET_ID="1d4d7Khwtlevb8eI-S8LAtUSGaHX9DkvzthrXl_fFmPs";
+
+var TABS=["Doctors","Centers","Emergency","Pharmacy","Donors"];
+var CN="জাবা মেডিকেল সেন্টার (JMC)",CA="বালিকা উচ্চ বিদ্যালয় রোড, ছাতক, সুনামগঞ্জ";
+function dr(n,g,d,days,tm){return{name:n,degree:g,department:d,center:CN,pharmacy:"",days:days,time:tm,fee:"",phone:""}}
+var SAMPLE={Doctors:[dr("ডা. এম.এ জামান আশরাফ","এমবিবিএস, পিজিটি (চক্ষু), সিসিডি (বারডেম)","চক্ষু","শনিবার","বিকাল ৩–রাত ৮টা"),
+dr("ডা. নাহিদুর রহমান জনি","এমবিবিএস, পিজিটি (মেডিসিন ও নেফ্রোলজী)","মেডিসিন","প্রতিদিন","সকাল ১১–বিকাল ৬টা"),
+dr("ডা. কুমার তিতাস দাস","এমবিবিএস (সিস্ট), পিজিটি (সার্জারি ও অর্থো)","সার্জারি ও অর্থোপেডিক","দিন যাচাই বাকি","সকাল ১০–সন্ধ্যা ৬টা"),
+dr("ডা. মো. ওয়াহিদুর রহমান","এমবিবিএস, সিডিডি (বারডেম), সি-কার্ড","মেডিসিন","প্রতিদিন","বিকাল ২–সন্ধ্যা ৬টা"),
+dr("ডা. ফাহিম আরা খানম (জেনী)","এমবিবিএস, ডিজিও, গাইনী ও অবস","গাইনি","শনিবার","বিকাল ৩–রাত ৮টা"),
+dr("ডা. রুমানা রহমান","এমবিবিএস (এসইউএসটি), সিএইচএফপিএ (ইউএসএ)","গাইনি","প্রতিদিন","দুপুর ১২–সন্ধ্যা ৬টা"),
+dr("ডা. মাহমুদা বেগম","এমবিবিএস (সাস্ট), বিসিএস (স্বাস্থ্য)","গাইনি","সোমবার","বিকাল ৩–রাত ৮টা"),
+dr("ডা. শারমিন খন্দকার","এমবিবিএস, এমফিল, বিসিএস (স্বাস্থ্য)","গাইনি","বুধবার","বিকাল ৩–রাত ৯টা")],
+Centers:[{name:CN,type:"বেসরকারি",address:CA,phone:"01718350056, 01715747968",services:"প্যাথলজি, হরমোন টেস্ট, ডিজিটাল এক্স-রে, ১২ চ্যানেল ইসিজি, কালার আল্ট্রাসনোগ্রাফি, চক্ষু চিকিৎসা, ফার্মেসী"}],
+Emergency:[{name:"জাতীয় জরুরি সেবা",phone:"999",note:"পুলিশ, ফায়ার সার্ভিস ও অ্যাম্বুলেন্স"},{name:CN,phone:"01718350056, 01715747968",note:""}],
+Pharmacy:[{name:"জাবা মেডিকেল সেন্টার ফার্মেসী",address:CA,phone:"",doctors:""}],
+Donors:[{name:"রিয়াদ",group:"A+",area:"স্টেশন রোড",phone:"01700000001"},{name:"তানভীর",group:"O+",area:"বাজার রোড",phone:"01700000002"},{name:"সুমি",group:"B+",area:"কলেজ রোড",phone:"01700000003"}]};
+
+var data=null,ts=0,tab="doc",q="",f="";
+var T=[["doc","ডাক্তার"],["cen","মেডিকেল সেন্টার"],["emg","জরুরি নাম্বার"],["blood","ব্লাড ডোনার"]];
+var BG=["A+","A-","B+","B-","O+","O-","AB+","AB-"];
+var $=function(i){return document.getElementById(i)};
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function bn(s){return String(s).replace(/\d/g,function(d){return"০১২৩৪৫৬৭৮৯"[d]})}
+function en(s){return String(s).replace(/[০-৯]/g,function(d){return"০১২৩৪৫৬৭৮৯".indexOf(d)})}
+function tel(s){return String(s||"").split(/[,;\/]+/).map(function(p){p=p.trim();var n=en(p).replace(/[^\d+]/g,"");return n?'<a class="call" href="tel:'+n+'">'+esc(bn(p))+'</a>':""}).filter(Boolean).join(" · ")}
+function pick(o,ks){var a=Object.keys(o);for(var i=0;i<a.length;i++)for(var j=0;j<ks.length;j++)if(a[i].indexOf(ks[j])>=0)return o[a[i]];return""}
+function has(x){return Object.keys(x).map(function(k){return x[k]}).join(" ").toLowerCase().indexOf(q.toLowerCase())>=0}
+function parseCSV(t){var r=[],row=[],c="",qt=false;for(var i=0;i<t.length;i++){var ch=t[i];if(qt){if(ch=='"'){if(t[i+1]=='"'){c+='"';i++}else qt=false}else c+=ch}else if(ch=='"')qt=true;else if(ch==","){row.push(c);c=""}else if(ch=="\n"||ch=="\r"){if(ch=="\r"&&t[i+1]=="\n")i++;row.push(c);r.push(row);row=[];c=""}else c+=ch}if(c!==""||row.length){row.push(c);r.push(row)}return r}
+function toObjs(rows){var h=rows[0].map(function(x){return x.trim().toLowerCase()});return rows.slice(1).filter(function(r){return r.some(function(c){return c.trim()})}).map(function(r){var o={};h.forEach(function(k,i){o[k]=(r[i]||"").trim()});return o}).filter(function(o){return!/^(yes|y|true|1|হ্যাঁ)$/i.test(o.hide||"")})}
+function url(t){return"https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?tqx=out:csv&sheet="+encodeURIComponent(t)}
+function status(ok){var s=$("st");if(!SHEET_ID)s="প্রিভিউ: নমুনা তথ্য দেখাচ্ছে।";else if(ok)s="তথ্য আপডেট হয়েছে।";else s=ts?"অফলাইন। সর্বশেষ আপডেট: "+bn(new Date(ts).toLocaleDateString("en-GB"))+"।":"";$("st").textContent=typeof s==="string"?s:""}
+function load(){var c=null;try{c=JSON.parse(localStorage.getItem("hl_data")||"null")}catch(e){}
+if(c&&c.d){data=c.d;ts=c.ts}else if(!SHEET_ID)data=SAMPLE;
+draw();status(false);if(!SHEET_ID)return;
+var nd=data?JSON.parse(JSON.stringify(data)):{},ok=0;
+Promise.all(TABS.map(function(t){return fetch(url(t)).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(x){nd[t]=toObjs(parseCSV(x));ok++}).catch(function(){})})).then(function(){
+if(ok===TABS.length){data=nd;ts=Date.now();try{localStorage.setItem("hl_data",JSON.stringify({d:nd,ts:ts}))}catch(e){}}
+draw();status(ok===TABS.length)})}
+function opts(a,all){return'<option value="">'+all+'</option>'+a.map(function(x){return'<option'+(x===f?" selected":"")+'>'+esc(x)+'</option>'}).join("")}
+function bar(){var h='<input id="q" placeholder="খুঁজুন" value="'+esc(q)+'">';
+if(tab==="doc"){var d=[];((data||{}).Doctors||[]).forEach(function(x){if(x.department&&d.indexOf(x.department)<0)d.push(x.department)});h+='<select id="f">'+opts(d,"সব বিভাগ")+'</select>'}
+if(tab==="blood")h+='<select id="f">'+opts(BG,"সব গ্রুপ")+'</select>';
+$("bar").innerHTML=h;$("q").oninput=function(e){q=e.target.value;list()};var s=$("f");if(s)s.onchange=function(e){f=e.target.value;list()}}
+function list(){var el=$("list");if(!data){el.innerHTML='<div class="empty">তথ্য আনা যায়নি। ইন্টারনেট চালু করে অ্যাপটি আবার খুলুন।</div>';return}
+var o=[],D=data.Doctors||[];
+if(tab==="doc")D.forEach(function(x){if((!f||x.department===f)&&has(x))o.push('<div class="card"><div class="row"><h3>'+esc(x.name)+'</h3><span class="sub">'+(x.fee?"ভিজিট "+esc(bn(x.fee))+" টাকা":"ভিজিট: জানা নেই")+'</span></div><div class="sub">'+esc(x.degree)+'</div><span class="chip">'+esc(x.department)+'</span>'+(x.center?"<div>মেডিকেল: "+esc(x.center)+"</div>":"")+(x.pharmacy?"<div>ফার্মেসি: "+esc(x.pharmacy)+"</div>":"")+'<div class="sub">'+esc([x.days,x.time].filter(Boolean).join(", "))+'</div>'+(x.phone?"<div>"+tel(x.phone)+"</div>":"")+'</div>')});
+if(tab==="cen")(data.Centers||[]).forEach(function(x){var n=D.filter(function(d){return d.center===x.name}).length;if(has(x))o.push('<div class="card"><div class="row"><h3>'+esc(x.name)+'</h3><span class="chip">'+esc(x.type)+'</span></div><div class="sub">'+esc(x.address)+'</div><div>ডাক্তার: '+bn(n)+' জন</div>'+(x.services?'<div class="sub">সেবা: '+esc(x.services)+"</div>":"")+"<div>"+tel(x.phone)+"</div></div>")});
+if(tab==="emg"){var e=(data.Emergency||[]).filter(has),p=(data.Pharmacy||[]).filter(has);
+if(e.length)o.push("<h2>জরুরি নাম্বার</h2>");
+e.forEach(function(x){o.push('<div class="card"><h3>'+esc(x.name)+'</h3><div class="big">'+tel(x.phone)+"</div>"+(x.note?'<div class="sub">'+esc(x.note)+"</div>":"")+"</div>")});
+if(p.length)o.push("<h2>ফার্মেসি</h2>");
+p.forEach(function(x){var ds=D.filter(function(d){return d.pharmacy===x.name}).map(function(d){return d.name});if(x.doctors)ds.push(x.doctors);o.push('<div class="card"><h3>'+esc(x.name)+'</h3><div class="sub">'+esc(x.address)+"</div>"+(ds.length?"<div>বসেন: "+esc(ds.join(", "))+"</div>":"")+"<div>"+tel(x.phone)+"</div></div>")})}
+if(tab==="blood")(data.Donors||[]).forEach(function(r){var x={name:pick(r,["name","নাম"]),group:pick(r,["group","গ্রুপ","blood"]).toUpperCase().replace(/\s/g,""),area:pick(r,["area","এলাকা"]),phone:pick(r,["phone","ফোন","মোবাইল"])};if(x.name&&(!f||x.group===f)&&has(x))o.push('<div class="card"><div class="row"><h3>'+esc(x.name)+'</h3><span class="bg">'+esc(x.group)+'</span></div><div class="sub">'+esc(x.area)+"</div><div>"+tel(x.phone)+"</div></div>")});
+el.innerHTML=o.length?o.join(""):'<div class="empty">কিছু পাওয়া যায়নি। অন্য শব্দে খুঁজুন।</div>'}
+function draw(){$("tabs").innerHTML=T.map(function(t){return'<button role="tab" data-t="'+t[0]+'" aria-selected="'+(t[0]===tab)+'">'+t[1]+"</button>"}).join("");
+Array.prototype.forEach.call(document.querySelectorAll("#tabs button"),function(b){b.onclick=function(){tab=b.getAttribute("data-t");q="";f="";draw()}});bar();list()}
+$("sh").onclick=function(){var u=location.href.split("#")[0],b=$("sh");if(navigator.share){navigator.share({title:document.title,url:u}).catch(function(){})}else{try{navigator.clipboard.writeText(u).then(function(){b.textContent="লিংক কপি হয়েছে"})}catch(e){b.textContent=u}}};
+if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)){try{navigator.serviceWorker.register("sw.js").catch(function(){})}catch(e){}}
+load();
+</script>
+</body>
+</html>
